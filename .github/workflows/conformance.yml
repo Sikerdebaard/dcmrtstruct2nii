@@ -2,9 +2,8 @@ name: Conformance
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
-    branches: [main]
   workflow_dispatch:  # manual run from any branch
 
 jobs:

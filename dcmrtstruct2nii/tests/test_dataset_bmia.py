@@ -2,6 +2,7 @@ from dcmrtstruct2nii.tests.utils.dataset_bmia import list_subjects_stwstrategyhn
 from dcmrtstruct2nii.tests.utils import compare_mask
 from pathlib import Path
 from dcmrtstruct2nii import dcmrtstruct2nii
+import pytest
 import shutil
 import json
 import warnings
@@ -102,6 +103,7 @@ def _cmp_left_right(left, right, key, cmpfunc):
     return results
 
 
+@pytest.mark.network
 def test_bmia_stwstrategyhn1(tmpdir):
     samples = gen_compare_list(tmpdir)
 
