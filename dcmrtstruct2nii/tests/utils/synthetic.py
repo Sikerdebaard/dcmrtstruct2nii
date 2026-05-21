@@ -234,7 +234,7 @@ def build_rtstruct(
     cx, cy = square_center_xy
     h = square_half_size_mm
     contour_seq = DicomSequence()
-    for sop, z in zip(sop_uids, z_positions, strict=True):
+    for sop, z in zip(sop_uids, z_positions):  # length checked above; strict= is 3.10+
         # CLOSED_PLANAR square: 4 vertices, ContourData triplets in (x,y,z).
         # Wound counter-clockwise so the polygon-fill is positive.
         verts = [
