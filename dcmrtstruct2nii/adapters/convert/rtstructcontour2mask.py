@@ -14,7 +14,30 @@ class DcmPatientCoords2Mask():
 
         return mask
 
-    def convert(self, rtstruct_contours, dicom_image, mask_background, mask_foreground):
+    def _resolve_slice_index(self, contour_z_mm, fallback_continuous_z, slice_z_positions):
+        """Map a contour's physical Z to a slice index.
+
+        When ``slice_z_positions`` (per-DICOM ImagePositionPatient[2]
+        array in the order ITK stacked the series) is provided, return
+        the index of the nearest cached slice. This is robust against
+        non-uniform-Z series where SimpleITK's ``ImageSeriesReader``
+        compresses per-slice positions into a single averaged
+        ``spacing[2]`` and ``TransformPhysicalPointToIndex`` then rounds
+        against that average -- causing contours on the irregular side
+        of the gap to land on the wrong slice.
+
+        When ``slice_z_positions`` is None (e.g. IPP tag missing from
+        an anonymized series), fall back to rounding the continuous
+        index that ``TransformPhysicalPointToContinuousIndex`` already
+        produced. This preserves legacy behavior on any input that
+        previously worked.
+        """
+        if slice_z_positions is None:
+            return int(round(fallback_continuous_z))
+        return int(np.argmin(np.abs(np.asarray(slice_z_positions) - contour_z_mm)))
+
+    def convert(self, rtstruct_contours, dicom_image, mask_background, mask_foreground,
+                slice_z_positions=None):
         shape = dicom_image.GetSize()
 
         mask = sitk.Image(shape, sitk.sitkUInt8)
@@ -42,7 +65,11 @@ class DcmPatientCoords2Mask():
                 pts[index, 1] = world_coords[1]
                 pts[index, 2] = world_coords[2]
 
-            z = int(round(pts[0, 2]))
+            # Resolve the contour's slice index. For DICOM RT, every point
+            # in a CLOSED_PLANAR contour shares the same physical Z by
+            # construction, so the first point's Z is the contour's Z.
+            contour_z_mm = float(coordinates['z'][0])
+            z = self._resolve_slice_index(contour_z_mm, pts[0, 2], slice_z_positions)
 
             try:
                 filled_poly = self._poly2mask(pts[:, 0], pts[:, 1], [shape[0], shape[1]])
