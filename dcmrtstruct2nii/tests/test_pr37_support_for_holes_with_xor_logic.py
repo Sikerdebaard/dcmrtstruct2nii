@@ -3,9 +3,11 @@ from dcmrtstruct2nii.tests.utils.compression import decompress_gzip
 from dcmrtstruct2nii.tests.utils import compare_mask
 from dcmrtstruct2nii import dcmrtstruct2nii
 
+import pytest
 from pathlib import Path
 
 
+@pytest.mark.network
 def test_compare_iou(tmpdir):
     workdir = Path(tmpdir) / 'test_compare_iou'
     dicomdir = workdir / 'dicom'

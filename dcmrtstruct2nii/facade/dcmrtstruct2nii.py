@@ -83,7 +83,14 @@ def dcmrtstruct2nii(rtstruct_file, dicom_file, output_path, structures=None, gzi
     rtreader = RtStructInputAdapter()
 
     rtstructs = rtreader.ingest(rtstruct_file, maskname_pattern=maskname_pattern)
-    dicom_image = DcmInputAdapter().ingest(dicom_file, series_id=series_id)
+    # ``slice_z_positions`` is the per-DICOM ImagePositionPatient[2] array
+    # in the order ITK stacked the series. Passed through to the rasterizer
+    # so contour Z's are resolved to slice indices via nearest-IPP rather
+    # than SimpleITK's averaged ``spacing[2]`` -- which on non-uniform-Z
+    # series mis-routes contours on the irregular side of the gap.
+    dicom_image, slice_z_positions = DcmInputAdapter().ingest(
+        dicom_file, series_id=series_id, return_slice_z_positions=True,
+    )
 
     dcm_patient_coords_to_mask = DcmPatientCoords2Mask()
     nii_output_adapter = NiiOutputAdapter()
@@ -96,7 +103,11 @@ def dcmrtstruct2nii(rtstruct_file, dicom_file, output_path, structures=None, gzi
             maskname = rtstruct['maskname']
             logging.info(f'Working on mask {maskname}')
             try:
-                mask = dcm_patient_coords_to_mask.convert(rtstruct['sequence'], dicom_image, mask_background_value, mask_foreground_value)
+                mask = dcm_patient_coords_to_mask.convert(
+                    rtstruct['sequence'], dicom_image,
+                    mask_background_value, mask_foreground_value,
+                    slice_z_positions=slice_z_positions,
+                )
             except ContourOutOfBoundsException:
                 logging.warning(f'Structure {maskname} is out of bounds, ignoring contour!')
                 continue
